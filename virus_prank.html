@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYSTEM CORRUPTED</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body{
+  background:#000;
+  color:#0f0;
+  font-family:'Share Tech Mono','VT323',monospace;
+  overflow:hidden;
+  cursor:none;
+  user-select:none;
+  height:100vh;
+  width:100vw;
+}
+
+.full-screen{
+  position:fixed; inset:0; z-index:999; pointer-events:none;
+}
+
+#matrixCanvas{
+  position:fixed; inset:0; z-index:1;
+}
+
+.scanlines{
+  position:fixed; inset:0; z-index:900;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    to bottom,
+    rgba(0,255,0,0.03) 0px,
+    rgba(0,255,0,0.03) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+  mix-blend-mode:overlay;
+}
+
+.vignette{
+  position:fixed; inset:0; z-index:901; pointer-events:none;
+  box-shadow: inset 0 0 200px 80px rgba(0,0,0,0.85);
+}
+
+.crt-flicker{
+  position:fixed; inset:0; z-index:902; pointer-events:none;
+  background:rgba(0,255,0,0.02);
+  animation: crtflicker 0.15s infinite;
+}
+@keyframes crtflicker{
+  0%,100%{opacity:0.3;}
+  50%{opacity:0.5;}
+}
+
+.terminal-window{
+  position:fixed; inset:0; z-index:1000;
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-align:center; padding:20px;
+  background:radial-gradient(ellipse at center, rgba(0,20,0,0.4) 0%, rgba(0,0,0,0.9) 100%);
+}
+
+.warning-text{
+  font-size:clamp(2em,7vw,4.5em);
+  color:#ff0033;
+  text-shadow:0 0 10px #ff0033, 0 0 30px #ff0033;
+  letter-spacing:2px;
+  animation:flicker 0.4s infinite alternate, shake 0.15s infinite;
+}
+
+.sub-text{
+  font-size:clamp(1em,2.5vw,1.6em);
+  color:#ffee00;
+  margin-top:16px;
+  text-shadow:0 0 6px rgba(255,238,0,0.7);
+}
+
+.terminal-log{
+  margin-top:28px;
+  font-size:clamp(0.8em,1.6vw,1.1em);
+  color:#0f0;
+  text-align:left;
+  max-width:640px;
+  min-height:180px;
+  border:1px solid #0f0;
+  background:rgba(0,10,0,0.6);
+  padding:14px 18px;
+  box-shadow:0 0 20px rgba(0,255,0,0.35);
+}
+.terminal-log div{ white-space:pre; opacity:0; animation:appear 0.05s forwards; }
+
+.progress-wrap{
+  margin-top:22px;
+  width:min(80vw,520px);
+  border:1px solid #0f0;
+  padding:3px;
+  box-shadow:0 0 10px rgba(0,255,0,0.4);
+}
+.progress-bar{
+  height:18px;
+  width:0%;
+  background:repeating-linear-gradient(45deg,#0f0,#0f0 6px,#063 6px,#063 12px);
+  transition:width 0.3s linear;
+}
+
+.big-countdown{
+  margin-top:18px;
+  font-size:clamp(1.3em,3vw,2em);
+  color:#fff;
+  text-shadow:0 0 12px #f00;
+}
+
+.glitch-box{
+  position:fixed;
+  background:#fff;
+  opacity:0.08;
+  z-index:997;
+  pointer-events:none;
+  mix-blend-mode:difference;
+}
+
+.popup{
+  position:fixed;
+  background:linear-gradient(180deg,#3a0000,#150000);
+  border:2px solid #f00;
+  color:#fff;
+  padding:12px 16px;
+  z-index:1001;
+  box-shadow:0 0 20px #f00;
+  font-size:0.95em;
+  max-width:260px;
+  animation:popupShake 0.18s infinite, popIn 0.15s ease-out;
+}
+.popup::before{
+  content:"⚠ ALERT";
+  display:block;
+  color:#ff0;
+  font-weight:bold;
+  margin-bottom:4px;
+  letter-spacing:1px;
+}
+
+.fake-cursor{
+  position:fixed;
+  width:22px; height:22px;
+  border:2px solid #0f0;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:10000;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 12px #0f0;
+  transition:transform 0.05s linear;
+}
+
+.hex-noise{
+  position:fixed; inset:0; z-index:5;
+  pointer-events:none;
+  opacity:0.06;
+  font-size:11px;
+  color:#0f0;
+  line-height:1.1;
+  overflow:hidden;
+  white-space:pre-wrap;
+  word-break:break-all;
+}
+
+.corner-tag{
+  position:fixed;
+  bottom:10px; right:14px;
+  z-index:1002;
+  font-size:0.85em;
+  color:#0a0;
+  opacity:0.6;
+}
+
+@keyframes flicker{ 0%{opacity:0.75; transform:scale(1);} 100%{opacity:1; transform:scale(1.01);} }
+@keyframes shake{
+  0%{transform:translate(0,0);}
+  25%{transform:translate(-3px,2px);}
+  50%{transform:translate(3px,-2px);}
+  75%{transform:translate(-2px,-3px);}
+  100%{transform:translate(2px,3px);}
+}
+@keyframes popupShake{
+  0%{transform:translate(0,0) rotate(0deg);}
+  25%{transform:translate(-2px,2px) rotate(-0.5deg);}
+  50%{transform:translate(2px,-2px) rotate(0.5deg);}
+  75%{transform:translate(-2px,-2px) rotate(-0.5deg);}
+  100%{transform:translate(2px,2px) rotate(0.5deg);}
+}
+@keyframes popIn{ from{transform:scale(0.6); opacity:0;} to{transform:scale(1); opacity:1;} }
+@keyframes appear{ to{opacity:1;} }
+</style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+<div class="hex-noise" id="hexNoise"></div>
+
+<div class="full-screen terminal-window" id="mainScreen">
+  <div class="warning-text" id="mainTitle">YOUR SYSTEM HAS BEEN PWNED</div>
+  <div class="sub-text" id="subTitle">Deleting C:\Windows\System32...</div>
+  <div class="sub-text" id="ipAddress">IP Address: [REDACTED]</div>
+
+  <div class="terminal-log" id="terminalLog"></div>
+
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="big-countdown" id="countdown">SYSTEM SHUTDOWN IN: 10</div>
+</div>
+
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="crt-flicker"></div>
+<div id="popupContainer"></div>
+<div class="fake-cursor" id="fakeCursor"></div>
+<div class="corner-tag">// esto es una simulación — nada real está pasando</div>
+
+<script>
+/* ======= NOTA: TODO ESTO ES 100% COSMÉTICO =======
+   No accede a archivos, no envía datos, no modifica nada
+   del sistema real. Es solo animación en pantalla (CSS/Canvas). */
+
+// --- LLUVIA DE CÓDIGO MATRIX ---
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+resize();
+addEventListener('resize', resize);
+
+const glyphs = "アイウエオカキクケコ01ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%^&*(){}[]<>/\\|";
+const glyphArr = glyphs.split("");
+const fontSize = 14;
+let columns = Math.floor(canvas.width / fontSize);
+let drops = Array(columns).fill(1);
+
+function drawMatrix(){
+  if (columns !== Math.floor(canvas.width / fontSize)){
+    columns = Math.floor(canvas.width / fontSize);
+    drops = Array(columns).fill(1);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.font = fontSize + 'px monospace';
+  for (let i=0;i<drops.length;i++){
+    const char = glyphArr[Math.floor(Math.random()*glyphArr.length)];
+    const isHead = Math.random() > 0.95;
+    ctx.fillStyle = isHead ? '#caffca' : '#0f0';
+    ctx.fillText(char, i*fontSize, drops[i]*fontSize);
+    if (drops[i]*fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 33);
+
+// --- RUIDO HEXADECIMAL DE FONDO ---
+const hexNoise = document.getElementById('hexNoise');
+function fillHexNoise(){
+  let s = "";
+  for (let i=0;i<400;i++){
+    s += Math.floor(Math.random()*255).toString(16).padStart(2,'0') + " ";
+    if (i % 24 === 0) s += "\n";
+  }
+  hexNoise.textContent = s;
+}
+fillHexNoise();
+setInterval(fillHexNoise, 900);
+
+// --- TITULARES Y SUBTÍTULOS CAÓTICOS ---
+const mainTitle = document.getElementById('mainTitle');
+const subTitle = document.getElementById('subTitle');
+const ipAddress = document.getElementById('ipAddress');
+
+const titles = [
+  "YOUR SYSTEM HAS BEEN PWNED","CRITICAL SYSTEM FAILURE","ACCESS DENIED",
+  "ALL YOUR BASE ARE BELONG TO US","KERNEL PANIC","ROOT ACCESS GRANTED",
+  "DATA CORRUPTION DETECTED","INTRUSION IN PROGRESS"
+];
+const subtitles = [
+  "Formatting drive C:...",
+  "Encrypting local files...",
+  "Bypassing firewall rules...",
+  "Scanning open ports...",
+  "Injecting payload into memory...",
+  "Rewriting boot sector...",
+  "Compressing user directory...",
+  "Establishing remote shell..."
+];
+
+function changeText(){
+  mainTitle.textContent = titles[Math.floor(Math.random()*titles.length)];
+  subTitle.textContent = subtitles[Math.floor(Math.random()*subtitles.length)];
+  ipAddress.textContent = `IP Address: ${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+}
+setInterval(changeText, 700);
+
+// --- COLOR DE FONDO PARPADEANTE SUTIL ---
+function pulseBackground(){
+  const hueShift = Math.random() > 0.85;
+  document.body.style.filter = hueShift ? `hue-rotate(${Math.random()*40-20}deg)` : 'none';
+}
+setInterval(pulseBackground, 250);
+
+// --- LOG DE TERMINAL EN TIEMPO REAL ---
+const terminalLog = document.getElementById('terminalLog');
+const logLines = [
+  "[OK] connecting to node 192.168.x.x ...",
+  "[WARN] checksum mismatch on sector 0x4F2A",
+  "[INFO] enumerating processes...",
+  "[OK] handshake complete",
+  "[ERROR] permission escalation simulated",
+  "[INFO] fake_module.dll loaded (demo)",
+  "[OK] decoy packet sent",
+  "[INFO] rendering visual effects...",
+  "[WARN] this is not a real attack",
+  "[OK] just a harmless animation"
+];
+let logIndex = 0;
+function addLogLine(){
+  const line = document.createElement('div');
+  line.textContent = "> " + logLines[logIndex % logLines.length];
+  terminalLog.appendChild(line);
+  logIndex++;
+  if (terminalLog.children.length > 8){
+    terminalLog.removeChild(terminalLog.firstChild);
+  }
+  terminalLog.scrollTop = terminalLog.scrollHeight;
+}
+setInterval(addLogLine, 450);
+
+// --- BARRA DE PROGRESO INFINITA ---
+const progressBar = document.getElementById('progressBar');
+let progress = 0;
+setInterval(()=>{
+  progress += Math.random()*9;
+  if (progress >= 100) progress = 0;
+  progressBar.style.width = progress + "%";
+}, 300);
+
+// --- CUENTA ATRÁS FALSA ---
+const countdownEl = document.getElementById('countdown');
+let countdown = 10;
+setInterval(()=>{
+  countdownEl.textContent = `SYSTEM SHUTDOWN IN: ${countdown}`;
+  countdown = countdown > 0 ? countdown - 1 : 10;
+}, 1000);
+
+// --- POPUPS FALSOS ---
+const popupContainer = document.getElementById('popupContainer');
+const popupMessages = [
+  "Suspicious activity detected!",
+  "Firewall bypass simulated!",
+  "Error 0x80072F8F",
+  "Memory dump (fake)!",
+  "Boot sector event triggered!",
+  "This popup means nothing!",
+  "Just kidding... or am I?",
+  "404: your files are fine",
+  "Nice try, this is a prank!"
+];
+function createPopup(){
+  if (popupContainer.children.length > 6) return;
+  const popup = document.createElement('div');
+  popup.className = 'popup';
+  popup.textContent = popupMessages[Math.floor(Math.random()*popupMessages.length)];
+  popup.style.left = `${Math.random()*(innerWidth-260)}px`;
+  popup.style.top = `${Math.random()*(innerHeight-120)}px`;
+  popupContainer.appendChild(popup);
+  setTimeout(()=>popup.remove(), 2600);
+}
+setInterval(createPopup, 1100);
+
+// --- GLITCH BOXES ---
+function createGlitchBox(){
+  const box = document.createElement('div');
+  box.className = 'glitch-box';
+  const w = Math.random()*300+40;
+  const h = Math.random()*40+4;
+  box.style.width = w+'px';
+  box.style.height = h+'px';
+  box.style.left = Math.random()*innerWidth+'px';
+  box.style.top = Math.random()*innerHeight+'px';
+  document.body.appendChild(box);
+  setTimeout(()=>box.remove(), 90);
+}
+setInterval(createGlitchBox, 120);
+
+// --- CURSOR FALSO CON MOVIMIENTO ERRÁTICO ---
+const fakeCursor = document.getElementById('fakeCursor');
+let mouseX = innerWidth/2, mouseY = innerHeight/2;
+addEventListener('mousemove', e=>{ mouseX = e.clientX; mouseY = e.clientY; });
+function jitterCursor(){
+  const jx = mouseX + (Math.random()*10-5);
+  const jy = mouseY + (Math.random()*10-5);
+  fakeCursor.style.left = jx+'px';
+  fakeCursor.style.top = jy+'px';
+}
+setInterval(jitterCursor, 60);
+
+// --- SACUDIDA OCASIONAL DE PANTALLA COMPLETA ---
+function screenShake(){
+  document.body.style.transform = `translate(${Math.random()*6-3}px, ${Math.random()*6-3}px)`;
+  setTimeout(()=>{ document.body.style.transform='translate(0,0)'; }, 80);
+}
+setInterval(screenShake, 2000);
+</script>
+</body>
+</html>
