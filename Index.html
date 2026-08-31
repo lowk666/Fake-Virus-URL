@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Corrupted</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            color: #0f0;
+            font-family: 'VT323', monospace;
+            font-size: 24px;
+            overflow: hidden;
+            cursor: none;
+            user-select: none;
+        }
+
+        .full-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .terminal-window {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .warning-text {
+            font-size: 3em;
+            color: #f00;
+            text-shadow: 0 0 10px #f00;
+            animation: flicker 0.5s infinite alternate;
+        }
+
+        .sub-text {
+            font-size: 1.5em;
+            color: #ff0;
+            margin-top: 20px;
+        }
+
+        .code-rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
+        }
+
+        .glitch-box {
+            position: absolute;
+            background: #fff;
+            opacity: 0.1;
+            z-index: 997;
+            pointer-events: none;
+        }
+
+        .popup {
+            position: absolute;
+            background: #333;
+            border: 2px solid #f00;
+            color: #fff;
+            padding: 15px;
+            z-index: 1001;
+            box-shadow: 0 0 15px #f00;
+            animation: popupShake 0.2s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes popupShake {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-2px, 2px); }
+            50% { transform: translate(2px, -2px); }
+            75% { transform: translate(-2px, -2px); }
+            100% { transform: translate(2px, 2px); }
+        }
+
+        .fake-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #0f0;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pantalla principal del "virus" -->
+    <div class="full-screen terminal-window" id="mainScreen">
+        <div class="warning-text" id="mainTitle">YOUR SYSTEM HAS BEEN PWNED</div>
+        <div class="sub-text" id="subTitle">Deleting C:\Windows\System32...</div>
+        <div class="sub-text" id="ipAddress">IP Address: [REDACTED]</div>
+        <div class="sub-text" id="countdown">System shutdown in: 10</div>
+    </div>
+
+    <!-- Canvas para la lluvia de código estilo Matrix -->
+    <canvas id="matrixCanvas" class="code-rain"></canvas>
+
+    <!-- Contenedor para los popups falsos -->
+    <div id="popupContainer"></div>
+
+    <!-- Cursor falso -->
+    <div class="fake-cursor" id="fakeCursor"></div>
+
+    <script>
+        // --- LLUVIA DE CÓDIGO (MATRIX) ---
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%+-/~{[|`]}";
+        const matrixArray = matrix.split("");
+        const fontSize = 10;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+
+        for (let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0f0';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 35);
+
+        // --- MENSAJES CAMBIANTES Y CAÓTICOS ---
+        const mainTitle = document.getElementById('mainTitle');
+        const subTitle = document.getElementById('subTitle');
+        const ipAddress = document.getElementById('ipAddress');
+        const countdownEl = document.getElementById('countdown');
+
+        const titles = ["YOU WAS HACKED", "SYSTEM FAILURE", "ACCESS DENIED", "ALL YOUR BASE ARE BELONG TO US", "CRYPTED"];
+        const subtitles = [
+            "Formatting drive C:...",
+            "Uploading your files to the dark web...",
+            "Installing ransomware.exe...",
+            "Stealing passwords from browser...",
+            "Bricking your motherboard..."
+        ];
+
+        function changeText() {
+            mainTitle.innerText = titles[Math.floor(Math.random() * titles.length)];
+            subTitle.innerText = subtitles[Math.floor(Math.random() * subtitles.length)];
+            ipAddress.innerText = `IP Address: ${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
+        }
+        setInterval(changeText, 800);
+
+        function changeColor() {
+            document.body.style.backgroundColor = `#${Math.floor(Math.random()*16777215).toString(16)}`;
+            document.body.style.color = `#${Math.floor(Math.random()*16777215).toString(16)}`;
+        }
+        setInterval(changeColor, 200);
+
+        // --- CUENTA ATRÁS FALSA ---
+        let countdown = 10;
+        setInterval(() => {
+            countdownEl.innerText = `System shutdown in: ${countdown}`;
+            if (countdown > 0) {
+                countdown--;
+            } else {
+                countdown = 10; // Reiniciar la cuenta atrás
+            }
+        }, 1000);
+
+        // --- POPUPS FALSOS ---
+        const popupContainer = document.getElementById('popupContainer');
+        const popupMessages = [
+            "Virus detected!", "Firewall breached!", "Error 0x80072F8F", "Memory dump failed!",
+            "Boot sector corrupted!", "Your files are gone!", "Calling the FBI...", "Just kidding... or am I?"
+        ];
+
+        function createPopup() {
+            if (popupContainer.children.length > 5) return; // Limitar número de popups
+
+            const popup = document.createElement('div');
+            popup.className = 'popup';
+            popup.innerText = popupMessages[Math.floor(Math.random() * popupMessages.length)];
+            popup.style.left = `${Math.random() * (window.innerWidth - 200)}px`;
+            popup.style.top = `${Math.random() * (window.innerHeight - 100)}px`;
+            popupContainer.appendChild(popup);
+
+            setTimeout(() => {
+                popup.remove();
+            }, 3000);
+        }
+        setInterval(createPopup, 1500);
+
+        // --- EFECTO DE GLITCH CON RECTÁNGULOS BLANCOS
